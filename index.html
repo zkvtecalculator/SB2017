@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gebelikte VTE Risk Hesaplayıcı</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #C0392B;
+    --red-light: #E74C3C;
+    --red-pale: #FDECEA;
+    --orange: #E67E22;
+    --orange-pale: #FEF5EC;
+    --yellow: #F39C12;
+    --yellow-pale: #FEFAEC;
+    --green: #27AE60;
+    --green-pale: #EAF7EF;
+    --blue: #2C3E50;
+    --blue-mid: #34495E;
+    --blue-light: #5D7A8A;
+    --slate: #ECF0F1;
+    --slate-dark: #BDC3C7;
+    --white: #FFFFFF;
+    --text: #1A252F;
+    --text-light: #5D6D7E;
+    --border: #D5D8DC;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: #F4F6F8;
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--blue);
+    color: white;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-icon {
+    width: 36px; height: 36px;
+    background: var(--red);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .header-title h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.3px; }
+  .header-title p { font-size: 11px; opacity: 0.65; margin-top: 1px; }
+  .header-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  }
+  .header-badges {
+    display: flex; gap: 8px; align-items: center;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .badge-acog { background: #2980B9; color: white; }
+  .badge-sb { background: #8E44AD; color: white; }
+  .badge-rcog { background: #1A7A4A; color: white; }
+  .hospital-credit {
+    text-align: right;
+  }
+  .hospital-credit .hospital-name {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.9;
+    letter-spacing: 0.2px;
+  }
+  .hospital-credit .doctors {
+    font-size: 10px;
+    opacity: 0.55;
+    margin-top: 2px;
+  }
+
+  /* LAYOUT */
+  .app-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr 280px;
+    gap: 0;
+    max-width: 1400px;
+    margin: 0 auto;
+    min-height: calc(100vh - 61px);
+  }
+
+  /* SIDEBAR LEFT - KEY NOTES */
+  .sidebar-left {
+    background: white;
+    border-right: 1px solid var(--border);
+    padding: 16px 14px;
+    overflow-y: auto;
+    height: calc(100vh - 61px);
+    position: sticky;
+    top: 61px;
+  }
+  .sidebar-section { margin-bottom: 20px; }
+  .sidebar-heading {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-light);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--slate);
+  }
+  .key-note {
+    background: var(--slate);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-left: 3px solid var(--blue);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .key-note.warn { border-left-color: var(--orange); background: var(--orange-pale); }
+  .key-note.danger { border-left-color: var(--red); background: var(--red-pale); }
+  .key-note.safe { border-left-color: var(--green); background: var(--green-pale); }
+  .key-note strong { display: block; margin-bottom: 3px; font-size: 11px; }
+  .key-note ul { padding-left: 14px; margin-top: 4px; }
+  .key-note li { margin-bottom: 2px; }
+
+  .ref-tag {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-left: 3px;
+    letter-spacing: 0.3px;
+  }
+  .ref-acog { background: #D6EAF8; color: #1A5276; }
+  .ref-sb { background: #E8DAEF; color: #6C3483; }
+  .ref-rcog { background: #D5F5E3; color: #145A32; }
+  .ref-both { background: #D5F5E3; color: #1E8449; }
+
+  /* MAIN CONTENT */
+  .main-content {
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 20px;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 14px 10px;
+    border: none;
+    background: transparent;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text-light);
+    border-right: 1px solid var(--border);
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+  }
+  .tab-btn .tab-icon { font-size: 22px; display: block; }
+  .tab-btn .tab-label { font-size: 10px; line-height: 1.3; text-align: center; }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn.active {
+    background: var(--blue);
+    color: white;
+    box-shadow: inset 0 -3px 0 var(--red);
+  }
+  .tab-btn:not(.active):hover { background: var(--slate); color: var(--text); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* SECTION CARD */
+  .section-card {
+    background: white;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 11px 16px;
+    background: var(--blue);
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header.orange { background: var(--orange); }
+  .section-header.red-h { background: var(--red); }
+  .section-header h3 { font-size: 12px; font-weight: 600; flex: 1; }
+  .section-header .score-badge {
+    background: rgba(255,255,255,0.2);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .section-body { padding: 12px 16px; }
+
+  /* CHECKBOX ITEMS */
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+    border: 1px solid transparent;
+  }
+  .check-item:hover { background: var(--slate); border-color: var(--border); }
+  .check-item.checked { background: #EBF5FB; border-color: #AED6F1; }
+  .check-item input[type="checkbox"] {
+    width: 16px; height: 16px;
+    margin-top: 1px;
+    cursor: pointer;
+    accent-color: var(--blue);
+    flex-shrink: 0;
+  }
+  .check-label { flex: 1; font-size: 13px; }
+  .check-label small { display: block; color: var(--text-light); font-size: 11px; margin-top: 1px; }
+  .point-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--blue);
+    color: white;
+    flex-shrink: 0;
+    min-width: 28px;
+    text-align: center;
+  }
+  .point-pill.p3 { background: var(--orange); }
+  .point-pill.p4 { background: var(--red); }
+  .point-pill.p2 { background: var(--yellow); color: #333; }
+
+  .divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+  /* SIDEBAR RIGHT - RESULTS */
+  .sidebar-right {
+    background: white;
+    border-left: 1px solid var(--border);
+    padding: 16px 14px;
+    height: calc(100vh - 61px);
+    position: sticky;
+    top: 61px;
+    overflow-y: auto;
+  }
+
+  .result-panel {
+    text-align: center;
+    padding: 16px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    border: 2px solid transparent;
+    transition: all 0.3s;
+  }
+  .result-panel .score-num {
+    font-family: var(--mono);
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .result-panel .score-label { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+  .result-panel .risk-level {
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: inline-block;
+  }
+
+  .result-low { background: var(--green-pale); border-color: var(--green); }
+  .result-low .score-num { color: var(--green); }
+  .result-low .risk-level { background: var(--green); color: white; }
+
+  .result-mod { background: var(--yellow-pale); border-color: var(--yellow); }
+  .result-mod .score-num { color: var(--yellow); }
+  .result-mod .risk-level { background: var(--yellow); color: #333; }
+
+  .result-high { background: var(--orange-pale); border-color: var(--orange); }
+  .result-high .score-num { color: var(--orange); }
+  .result-high .risk-level { background: var(--orange); color: white; }
+
+  .result-vhigh { background: var(--red-pale); border-color: var(--red); }
+  .result-vhigh .score-num { color: var(--red); }
+  .result-vhigh .risk-level { background: var(--red); color: white; }
+
+  .recommendation-box {
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .recommendation-box h4 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rec-action { background: #EBF5FB; border: 1px solid #AED6F1; }
+  .rec-action h4 { color: #1A5276; }
+  .rec-dose { background: #E9F7EF; border: 1px solid #A9DFBF; }
+  .rec-dose h4 { color: #1E8449; }
+  .rec-warn { background: var(--red-pale); border: 1px solid #F1948A; }
+  .rec-warn h4 { color: var(--red); }
+  .rec-neutral { background: var(--slate); border: 1px solid var(--border); }
+  .rec-neutral h4 { color: var(--text-light); }
+
+  .dose-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    margin-top: 6px;
+  }
+  .dose-table th {
+    background: var(--blue);
+    color: white;
+    padding: 5px 8px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 10px;
+  }
+  .dose-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .dose-table tr:nth-child(even) td { background: var(--slate); }
+
+  .reset-btn {
+    width: 100%;
+    padding: 10px;
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .reset-btn:hover { background: #A93226; }
+
+  .checked-list {
+    margin-top: 10px;
+    font-size: 11px;
+  }
+  .checked-list-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 6px;
+    border-radius: 4px;
+    margin-bottom: 2px;
+    background: var(--slate);
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform: none; } }
+
+  .no-items-msg { color: var(--text-light); font-size: 12px; text-align: center; padding: 10px; }
+
+  /* DRUG TABLE */
+  .drug-section { margin-bottom: 12px; }
+  .drug-section h4 {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+
+  /* TABS INSIDE SIDEBAR */
+  .mini-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+  .mini-tab {
+    flex: 1;
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    border-radius: 5px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--slate);
+    color: var(--text-light);
+    transition: all 0.15s;
+  }
+  .mini-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+
+  .mini-panel { display: none; }
+  .mini-panel.active { display: block; }
+
+  /* POSTPARTUM specific */
+  .pp-note {
+    background: #FEF9E7;
+    border: 1px solid #F7DC6F;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11px;
+    margin-bottom: 8px;
+    color: #7D6608;
+  }
+
+  /* Anesthesia warning */
+  .anesthesia-box {
+    background: #FDEDEC;
+    border: 1px solid #F1948A;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .anesthesia-box h4 { color: var(--red); font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+  .anesthesia-box table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .anesthesia-box td { padding: 3px 6px; border-bottom: 1px solid #F1948A; font-size: 11px; }
+  .anesthesia-box td:first-child { font-weight: 600; color: var(--red); width: 45%; }
+
+  /* Responsive for mobile - portrait */
+  @media (max-width: 900px) {
+    /* Stack: calculator first, then key notes below */
+    .app-layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
+    }
+    .sidebar-left {
+      order: 3;
+      position: static;
+      height: auto;
+      border: none;
+      border-top: 2px solid var(--border);
+    }
+    .main-content {
+      order: 1;
+      padding: 10px;
+    }
+    .sidebar-right {
+      order: 2;
+      position: static;
+      height: auto;
+      border: none;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    /* Bigger tabs on mobile */
+    .tabs {
+      flex-wrap: wrap;
+      gap: 0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .tab-btn {
+      flex: 1 1 48%;
+      min-width: 0;
+      padding: 14px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      flex-direction: column;
+      gap: 4px;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .tab-btn .tab-icon { font-size: 20px; }
+    .tab-btn .tab-label { font-size: 11px; }
+    /* Bigger checkboxes on mobile */
+    .check-item {
+      padding: 10px 10px;
+      margin-bottom: 6px;
+    }
+    .check-item input[type="checkbox"] {
+      width: 22px; height: 22px;
+      margin-top: 2px;
+    }
+    .check-label { font-size: 14px; }
+    .check-label small { font-size: 12px; }
+    .point-pill { font-size: 13px; padding: 4px 10px; min-width: 36px; }
+    /* Header compact on mobile */
+    .header-inner { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 14px; }
+    .header-right { align-items: flex-start; }
+    .hospital-credit { text-align: left; }
+    /* Result panel bigger */
+    .result-panel .score-num { font-size: 56px; }
+    .result-panel .risk-level { font-size: 16px; }
+  }
+
+  .footer-ref {
+    font-size: 10px;
+    color: var(--text-light);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .collapse-icon { font-size: 12px; transition: transform 0.2s; }
+  .collapsed .collapse-icon { transform: rotate(-90deg); }
+  .collapsible-body { transition: all 0.2s; }
+  .hidden { display: none; }
+  .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .hospital-credit { text-align: right; }
+  .hospital-credit .hospital-name { font-size: 11px; font-weight: 600; opacity: 0.88; letter-spacing: 0.1px; }
+  .hospital-credit .doctors { font-size: 10px; opacity: 0.55; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <div class="header-icon">🩸</div>
+      <div>
+        <h1>Gebelikte & Postpartum VTE Risk Hesaplayıcı</h1>
+        <p>Kadın Hastalıkları ve Doğum — Klinik Karar Destek Aracı</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-badges">
+        <span class="badge badge-sb">T.C. Sağlık Bakanlığı 2017</span>
+        <span class="badge badge-acog" style="opacity:0.75;font-size:9px;">+ ACOG 2018 Ek</span>
+        <span class="badge badge-rcog" style="opacity:0.75;font-size:9px;">+ RCOG 2015 Ek</span>
+      </div>
+      <div class="hospital-credit">
+        <div class="hospital-name">🏥 SBÜ Zeynep Kamil Kadın ve Çocuk Hastalıkları Eğitim ve Araştırma Hastanesi</div>
+        <div class="doctors">Dr. Resul Karakuş</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app-layout">
+
+  <!-- LEFT SIDEBAR: KEY NOTES -->
+  <aside class="sidebar-left">
+    <div class="sidebar-section">
+      <div class="sidebar-heading">📌 Temel Kavramlar</div>
+      <div class="key-note">
+        <strong>VTE İnsidansı</strong>
+        Gebelikte VTE riski, aynı yaştaki gebe olmayan kadınlara göre <b>4–6 kat</b> artmıştır. Her 1000 doğumda 0.5–2 VTE vakası görülür.
+        
+      </div>
+      <div class="key-note warn">
+        <strong>En Yüksek Risk Dönemi</strong>
+        Risk postpartum 1. haftada en yüksektir. Postpartum olgular antepartum olgularla neredeyse eşit dağılım gösterir.
+        
+      </div>
+      <div class="key-note">
+        <strong>Sezaryen Riski</strong>
+        Sezaryen doğum VTE riskini vajinal doğuma kıyasla <b>4 kat</b> artırır. İnsidans yaklaşık 3/1000.
+        
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-heading">💊 Tercih Edilen İlaçlar</div>
+      <div class="key-note safe">
+        <strong>DMAH (1. Seçenek)</strong>
+        Plasenta geçmez. Emzirmede güvenli. Daha az yan etki, daha güvenilir etki.
+        
+      </div>
+      <div class="key-note">
+        <strong>Warfarin</strong>
+        Gebelikte genellikle KONTRAENDİKE. Yalnızca mekanik kapak gibi özel durumlarda 6-12. haftalar arasında kullanılabilir. Emzirmede güvenli.
+        
+      </div>
+      <div class="key-note danger">
+        <strong>DOAC'lar (Kaçının)</strong>
+        Rivaroxaban, apixaban, dabigatran — gebelik ve emzirmede KONTRAENDİKE. Plasentayı geçer, süte geçer.
+        
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-heading">⚠️ Anestezi & Zamanlama</div>
+      <div class="key-note warn">
+        <strong>Nöraksiyel Anestezi Öncesi</strong>
+        <ul>
+          <li>Profilaktik DMAH → en az <b>12 saat</b> bekle</li>
+          <li>Terapötik DMAH → en az <b>24 saat</b> bekle</li>
+          <li>Epidural kateter sonrası 4 saat DMAH verme</li>
+          <li>Kanülü son enjeksiyondan 10-12 saat önce çıkarma</li>
+        </ul>
+        
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-heading">🔬 Tanı İpuçları</div>
+      <div class="key-note">
+        <strong>DVT Şüphesi → İlk Test</strong>
+        Kompresyon duplex ultrason (proksimal venler). D-dimer gebelikte yanlış pozitif → KULLANMA.
+        
+      </div>
+      <div class="key-note">
+        <strong>PE Şüphesi</strong>
+        Önce CXR → Normal ise V/Q sintigrafi → Anormal ise BT anjio. Fetal radyasyon dozu her ikisinde de düşük.
+        
+      </div>
+      <div class="key-note warn">
+        <strong>DVT Lokalizasyonu</strong>
+        Gebelikte DVT sol alt ekstremitede ve proksimalde (iliyak/iliofemoral) daha sık — May-Thurner anatomisi + uterus basısı.
+        
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-heading">🇬🇧 RCOG Özgün Öneriler</div>
+      <div class="key-note safe">
+        <strong>Orta Risk Tanımı (RCOG)</strong>
+        RCOG, postpartum dönemde <b>≥2 risk faktörü</b> olan her kadına 10 gün profilaktik LMWH önermektedir. Bu, SB 2017 ile örtüşmektedir.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note warn">
+        <strong>Antitrombin Eksikliği → Yüksek Doz LMWH</strong>
+        Antitrombin eksikliği olan asemptomatik gebelerde standart profilaktik doz yerine <b>ara (intermediate) doz</b> LMWH gerekebilir.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note">
+        <strong>MTHFR Mutasyonu — Dikkate Alma</strong>
+        MTHFR termolabil varyant homozigotluğu trombofili testine dahil edilse de gebelikte VTE ile klinik açıdan anlamlı ilişkisi kanıtlanmamıştır. Karar değiştirmez.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note">
+        <strong>Uzun Mesafeli Yolculuk</strong>
+        &gt;4 saat yolculukta gebelik/lohusalık döneminde AES (anti-embolizm çorap) önerilir.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note warn">
+        <strong>Warfarine Geçiş Zamanlaması</strong>
+        DMAH'dan warfarine geçiş doğumdan <b>en az 5–7 gün sonra</b> yapılmalı; erken geçiş postpartum hemoraji ve perineal hematom riskini artırır.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+    </div>
+
+    <div class="footer-ref">
+      <b>Ana Kaynak:</b> T.C. Sağlık Bakanlığı, Gebelikte Venöz Tromboembolizm Yönetim Rehberi, 2017<br>
+      <b>Ek Referanslar (Ek Sekmeler):</b> ACOG Practice Bulletin No.196, 2018 &nbsp;|&nbsp; RCOG Green-top Guideline No.37a, 2015<br>
+      <i>Bu araç klinik karar desteği amaçlıdır, klinisyen kararının yerini alamaz.</i>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('antenatal')">
+        <span class="tab-icon">🤰</span><span class="tab-label">Antenatal Risk<br><small style="font-size:9px;opacity:0.7">SB 2017</small></span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('postpartum')">
+        <span class="tab-icon">👶</span><span class="tab-label">Postpartum Risk<br><small style="font-size:9px;opacity:0.7">SB 2017</small></span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('dmah')">
+        <span class="tab-icon">💉</span><span class="tab-label">DMAH<br>Doz Tablosu</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('anestezi')">
+        <span class="tab-icon">🔧</span><span class="tab-label">Anestezi &<br>Zamanlama</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('acog-ek')" style="border-left:3px solid #2980B9;background:#EBF5FB;">
+        <span class="tab-icon">🇺🇸</span><span class="tab-label" style="color:#1A5276;">ACOG 2018<br><small style="font-size:9px;">Ek Öneriler</small></span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('rcog-trombofili')" style="border-left:3px solid #1A7A4A;background:#EAFAF1;">
+        <span class="tab-icon">🇬🇧</span><span class="tab-label" style="color:#145A32;">RCOG 2015<br><small style="font-size:9px;">Ek Öneriler</small></span>
+      </button>
+    </div>
+
+    <!-- ANTENATAL TAB -->
+    <div id="tab-antenatal" class="tab-panel active">
+
+      <!-- MEVCUT RİSK FAKTÖRLERİ -->
+      <div class="section-card">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>🔴</span>
+          <h3>Mevcut Risk Faktörleri (Kalıcı / Kişisel)</h3>
+          <span class="score-badge" id="score-mevcut">+0</span>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body" id="body-mevcut">
+            <div class="check-item" onclick="toggleCheck(this)" data-score="4" data-label="Major cerrahiye bağlı olmayan geçirilmiş VTE">
+              <input type="checkbox" readonly><div class="check-label">Major cerrahiye bağlı olmayan geçirilmiş VTE<small>İdiyopatik, gebelik ilişkili, hormonal kontraseptif ilişkili VTE</small></div><span class="point-pill p4">+4</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="3" data-label="Majör cerrahi sonrası geçirilmiş VTE">
+              <input type="checkbox" readonly><div class="check-label">Majör cerrahi sonrası geçirilmiş VTE</div><span class="point-pill p3">+3</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="3" data-label="Yüksek riskli trombofili (bilinen)">
+              <input type="checkbox" readonly><div class="check-label">Yüksek riskli trombofili (bilinen)<small>Antitrombin eksikliği, Protein C/S eksikliği, homozigot FVL, homozigot PGM, FVL+PGM kombinasyonu</small></div><span class="point-pill p3">+3</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="3" data-label="Medikal eşlik eden hastalık">
+              <input type="checkbox" readonly><div class="check-label">Medikal eşlik eden hastalık<small>Kanser, kalp yetmezliği, aktif SLE, aktif IBH, inflamatuar poliartropati, nefrotik sendrom, orak hücre hastalığı, IV ilaç bağımlılığı</small></div><span class="point-pill p3">+3</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="1. derece akrabada tetiklenmemiş/östrojen ilişkili VTE">
+              <input type="checkbox" readonly><div class="check-label">1. derece akrabada tetiklenmemiş veya östrojen ilişkili VTE</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="VTE olmaksızın düşük riskli trombofili">
+              <input type="checkbox" readonly><div class="check-label">VTE olmaksızın düşük riskli trombofili<small>Faktör V Leiden heterozigot, Protrombin G20210A heterozigot, Protein C/S eksikliği, antifosfolipid antikor</small></div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Yaş > 35">
+              <input type="checkbox" readonly><div class="check-label">Yaş &gt; 35</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Obezite (VKİ ≥30 kg/m²)">
+              <input type="checkbox" readonly><div class="check-label">Obezite — VKİ ≥ 30 kg/m²</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="2" data-label="Morbid obezite (VKİ ≥40 kg/m²)">
+              <input type="checkbox" readonly><div class="check-label">Morbid obezite — VKİ ≥ 40 kg/m²<small>Yukarıdaki yerine bu seçeneği işaretleyin</small></div><span class="point-pill p2">+2</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Parite ≥ 3">
+              <input type="checkbox" readonly><div class="check-label">Parite ≥ 3</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Sigara (>10 adet/gün)">
+              <input type="checkbox" readonly><div class="check-label">Sigara — &gt; 10 adet/gün</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Büyük variköz ven">
+              <input type="checkbox" readonly><div class="check-label">Büyük variköz ven</div><span class="point-pill">+1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OBSTETRİK RİSK FAKTÖRLERİ -->
+      <div class="section-card">
+        <div class="section-header orange" onclick="toggleSection(this)">
+          <span>🟠</span>
+          <h3>Obstetrik Risk Faktörleri</h3>
+          <span class="score-badge" id="score-obstetrik">+0</span>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body" id="body-obstetrik">
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Preeklampsi (mevcut gebelik)">
+              <input type="checkbox" readonly><div class="check-label">Preeklampsi (mevcut gebelik)</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="IVF / Yardımcı üreme teknolojisi (sadece antenatal)">
+              <input type="checkbox" readonly><div class="check-label">IVF / Yardımcı üreme teknolojisi<small>Yalnızca antenatal dönemde geçerlidir</small></div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Çoğul gebelik">
+              <input type="checkbox" readonly><div class="check-label">Çoğul gebelik</div><span class="point-pill">+1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GEÇİCİ RİSK FAKTÖRLERİ -->
+      <div class="section-card">
+        <div class="section-header red-h" onclick="toggleSection(this)">
+          <span>⚡</span>
+          <h3>Geçici Risk Faktörleri</h3>
+          <span class="score-badge" id="score-gecici">+0</span>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body" id="body-gecici">
+            <div class="check-item" onclick="toggleCheck(this)" data-score="4" data-label="Over Hiperstimülasyon Sendromu (OHSS) — 1. trimester">
+              <input type="checkbox" readonly><div class="check-label">Over Hiperstimülasyon Sendromu (OHSS)<small>Sadece 1. trimester</small></div><span class="point-pill p4">+4</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="3" data-label="Gebelikte epizyotomi hariç cerrahi müdahale">
+              <input type="checkbox" readonly><div class="check-label">Gebelikte cerrahi müdahale (epizyotomi hariç)<small>Apendektomi, postpartum sterilizasyon vb.</small></div><span class="point-pill p3">+3</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="3" data-label="Hiperemezis gravidarum">
+              <input type="checkbox" readonly><div class="check-label">Hiperemezis gravidarum</div><span class="point-pill p3">+3</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Mevcut sistemik enfeksiyon">
+              <input type="checkbox" readonly><div class="check-label">Mevcut sistemik enfeksiyon</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="İmmobilizasyon ≥3 gün / Dehidrasyon">
+              <input type="checkbox" readonly><div class="check-label">İmmobilizasyon ≥3 gün / Dehidrasyon</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)" data-score="1" data-label="Uzun mesafeli yolculuk (>4 saat)">
+              <input type="checkbox" readonly><div class="check-label">Uzun mesafeli yolculuk — &gt;4 saat</div><span class="point-pill">+1</span>
+            </div>
+            <div class="pp-note" style="margin-top:8px;">⚡ Hastaneye yatış durumunda <b>puan ne olursa olsun</b> antenatal dönemde tromboprofilaksi önerilir.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ACOG EK ÖNERİLER TAB -->
+    <div id="tab-acog-ek" class="tab-panel">
+      <div class="pp-note" style="background:#EBF5FB;border-color:#AED6F1;color:#1A5276;">
+        ℹ️ Bu sekme <b>yalnızca ek referans</b> amaçlıdır. Klinik karar ve puantaj için T.C. Sağlık Bakanlığı 2017 kılavuzu esas alınmalıdır.
+      </div>
+
+      <div class="section-card">
+        <div class="section-header" style="background:#1A5276;" onclick="toggleSection(this)">
+          <span>🇺🇸</span>
+          <h3>ACOG 2018 — Antenatal VTE Risk Sınıflandırması</h3>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body">
+            <p style="font-size:12px;color:var(--text-light);margin-bottom:12px;">ACOG Practice Bulletin No.196, Obstet Gynecol 2018;132:e1–17</p>
+            <div class="recommendation-box rec-warn">
+              <h4>🔴 Yüksek Risk (Farmakolojik Profilaksi Önerilen)</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.9;">
+                <li>Geçirilmiş VTE (hormonal kontraseptif/gebelik dışında provoke)</li>
+                <li>Geçirilmiş idiyopatik VTE</li>
+                <li>Antitrombin eksikliği</li>
+                <li>Antifosfolipid sendromu</li>
+                <li>Homozigot FVL veya homozigot PGM</li>
+                <li>FVL + PGM heterozigot kombinasyon</li>
+                <li>Aktif kanser, SLE, kalp yetmezliği, immobilizasyon, bariatrik cerrahi</li>
+              </ul>
+              <p style="margin-top:8px;font-size:12px;"><b>→ Tüm gebelik boyunca profilaktik DMAH + 6 hafta postpartum</b></p>
+            </div>
+            <div class="recommendation-box" style="background:#FEF5EC;border:1px solid #F0A500;">
+              <h4 style="color:#7D4E00;">🟠 Orta Risk</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.9;">
+                <li>Geçirilmiş provoke VTE (cerrahi, immobilizasyon, fraktür)</li>
+                <li>Protein C/S eksikliği (semptomatik)</li>
+                <li>Heterozigot FVL veya PGM + aile öyküsü</li>
+                <li>Çoğul gebelik + IVF</li>
+              </ul>
+              <p style="margin-top:8px;font-size:12px;"><b>→ Antepartum izlem, bireyselleştirilmiş karar; postpartum ≥6 hafta profilaksi</b></p>
+            </div>
+            <div class="recommendation-box rec-neutral">
+              <h4>⚪ Düşük Risk</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.9;">
+                <li>Asemptomatik trombofili (düşük riskli)</li>
+                <li>Heterozigot FVL / PGM, aile öyküsü yok</li>
+              </ul>
+              <p style="margin-top:8px;font-size:12px;"><b>→ Farmakolojik profilaksi önerilmez; mobilizasyon ve hidrasyon öner</b></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-header" style="background:#1A5276;" onclick="toggleSection(this)">
+          <span>💊</span>
+          <h3>ACOG 2018 — İlaç Güvenliği & Özel Notlar</h3>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body">
+            <div class="recommendation-box rec-dose">
+              <h4>✅ Tercih Edilen — DMAH (LMWH)</h4>
+              <p style="font-size:12px;">Plasenta geçmez. Emzirmede güvenli. Gebelikte birinci seçenek antikoagülan. Anti-Xa izlemi rutin olarak önerilmez.</p>
+            </div>
+            <div class="recommendation-box rec-neutral">
+              <h4>⚠️ Warfarin — Özel Durumlar</h4>
+              <p style="font-size:12px;">1. trimesterde kaçınılmalı (teratojenik). Mekanik kalp kapağı gibi zorunlu durumlarda 6–12. haftalarda kullanılabilir. Emzirmede güvenli. Postpartum warfarine geçişte INR takibi yapılmalıdır.</p>
+            </div>
+            <div class="recommendation-box rec-warn">
+              <h4>🚫 DOAC'lar — KONTRAENDİKE</h4>
+              <p style="font-size:12px;">Rivaroxaban, apixaban, dabigatran — gebelik ve emzirmede kesinlikle kullanılmaz. Plasenta ve süte geçer. Fetal toksisite riski mevcut.</p>
+            </div>
+            <div class="recommendation-box rec-action">
+              <h4>🔍 Tanı — ACOG Yaklaşımı</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.8;">
+                <li>DVT şüphesi → Kompresyon duplex ultrason (proksimal venler)</li>
+                <li>D-dimer: Gebelikte referans aralığı yüksek — yorumlanması güç, kullanımdan kaçın</li>
+                <li>PE şüphesi → önce CXR; normal ise V/Q sintigrafi tercih edilir; anormal ise BT anjio</li>
+                <li>Gebelikte sol alt ekstremite DVT daha sık (May-Thurner + uterus basısı)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-ref">
+        <b>Kaynak:</b> ACOG Practice Bulletin No.196, Obstet Gynecol 2018;132:e1–17<br>
+        <i>Bu sekme yalnızca ek referans amaçlıdır. Klinik uygulama T.C. Sağlık Bakanlığı 2017 kılavuzuna göre yapılmalıdır.</i>
+      </div>
+    </div>
+
+    <!-- RCOG TROMBOFİLİ TABLOSU -->
+    <div id="tab-rcog-trombofili" class="tab-panel">
+      <div class="pp-note" style="background:#EAFAF1;border-color:#A9DFBF;color:#145A32;">
+        ℹ️ Bu sekme <b>yalnızca ek referans</b> amaçlıdır. Klinik karar ve puantaj için T.C. Sağlık Bakanlığı 2017 kılavuzu esas alınmalıdır.
+      </div>
+      <div class="section-card">
+        <div class="section-header" style="background:#1A7A4A;" onclick="toggleSection(this)">
+          <span>🇬🇧</span>
+          <h3>RCOG — Geçmiş VTE ve/veya Trombofilide Profilaksi Algoritması</h3>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body">
+            <p style="font-size:12px;color:var(--text-light);margin-bottom:12px;">RCOG Green-top Guideline No.37a, Nisan 2015 — Appendix IV</p>
+            
+            <div class="recommendation-box rec-warn" style="margin-bottom:10px;">
+              <h4>🔴 Çok Yüksek Risk</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.9;">
+                <li>Uzun süreli oral antikoagülan tedavi alırken geçirilmiş VTE</li>
+                <li>Antitrombin eksikliği</li>
+                <li>Geçirilmiş VTE + Antifosfolipid sendromu</li>
+              </ul>
+              <p style="margin-top:8px;font-size:12px;"><b>→ Antenatal yüksek doz LMWH + en az 6 hafta postnatal LMWH veya oral antikoagülana geçiş</b><br>
+              Bu olgular hemostaz ve gebelik konusunda uzman klinisyen tarafından yönetilmelidir.</p>
+            </div>
+
+            <div class="recommendation-box" style="background:#FEF5EC;border:1px solid #F0A500;margin-bottom:10px;">
+              <h4 style="color:#7D4E00;">🟠 Yüksek Risk</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.9;">
+                <li>Majör cerrahiye bağlı tek VTE hariç, geçirilmiş herhangi bir VTE</li>
+              </ul>
+              <p style="margin-top:8px;font-size:12px;"><b>→ Antenatal + 6 hafta postnatal profilaktik LMWH önerilir</b></p>
+            </div>
+
+            <div class="recommendation-box" style="background:#FEF9E7;border:1px solid #F7DC6F;margin-bottom:10px;">
+              <h4 style="color:#7D6608;">🟡 Orta Risk (Ara Risk)</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.9;">
+                <li>Asemptomatik yüksek riskli trombofili: homozigot FVL, kombine heterozigot (FVL+PGM), Protein C/S eksikliği</li>
+                <li>Majör cerrahiye bağlı tek VTE, trombofili/aile öyküsü/başka risk faktörü yok</li>
+              </ul>
+              <p style="margin-top:8px;font-size:12px;"><b>→ Lokal uzman konsültasyonu.<br>Antenatal LMWH değerlendir. 6 hafta postnatal profilaktik LMWH öner.</b><br>
+              <i>(Majör cerrahi sonrası grupta 28. haftadan başla.)</i></p>
+            </div>
+
+            <div class="recommendation-box rec-neutral" style="margin-bottom:10px;">
+              <h4>⚪ Düşük Risk</h4>
+              <ul style="padding-left:16px;font-size:12px;line-height:1.9;">
+                <li>Asemptomatik düşük riskli trombofili: FVL heterozigot, PGM heterozigot</li>
+              </ul>
+              <p style="margin-top:8px;font-size:12px;"><b>→ Risk faktörü olarak değerlendir (1 puan ekle).<br>
+              Başka risk faktörü varsa postnatal 10 gün;<br>
+              Aile öyküsü varsa 6 hafta postnatal LMWH.</b></p>
+            </div>
+
+            <div class="section-card" style="margin-top:16px;">
+              <div class="section-header" style="background:#1A7A4A;padding:8px 14px;">
+                <span style="font-size:12px;font-weight:600;">📊 Trombofili ile VTE Mutlak Riski (RCOG Tablo 2)</span>
+              </div>
+              <div class="section-body" style="padding:10px;">
+                <table class="dose-table">
+                  <thead><tr><th>Trombofili Defekti</th><th>Tüm Gebelik</th><th>Antenatal</th><th>Postpartum</th></tr></thead>
+                  <tbody>
+                    <tr><td>Antitrombin/Prot C veya S eksikliği</td><td>%4.1</td><td>%1.2</td><td>%3.0</td></tr>
+                    <tr><td>Antitrombin tip 1 eksikliği</td><td>%15–50</td><td>%0–40</td><td>%11–28</td></tr>
+                    <tr><td>FVL heterozigot</td><td>%2.1</td><td>%0.4</td><td>%1.7</td></tr>
+                    <tr><td>PGM heterozigot</td><td>%2.3</td><td>%0.5</td><td>%1.9</td></tr>
+                    <tr><td>FVL homozigot / FVL+PGM</td><td colspan="3" style="text-align:center;">%1.8–15.8</td></tr>
+                  </tbody>
+                </table>
+                <p style="font-size:10px;color:var(--text-light);margin-top:6px;">1. derece semptomatik akraba olan kadınlarda tahminler. CI: %95 güven aralığı. <span class="ref-tag ref-rcog">RCOG 2015</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POSTPARTUM TAB -->
+    <div id="tab-postpartum" class="tab-panel">
+      <div class="pp-note">⚠️ <b>Postpartum değerlendirme doğumdan sonra ayrıca yapılmalıdır.</b> Antenatal dönemde risk değerlendirmesi yapılmış olsa bile. </div>
+
+      <div class="section-card">
+        <div class="section-header red-h" onclick="toggleSection(this)">
+          <span>🔴</span>
+          <h3>Yüksek Risk — Postpartum</h3>
+          <span class="score-badge" id="score-pp-high">+0</span>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body">
+            <div class="pp-note">Bu faktörlerden herhangi biri varsa → <b>En az 6 hafta postnatal profilaktik DMAH</b></div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'high')" data-label="Geçirilmiş herhangi bir VTE">
+              <input type="checkbox" readonly><div class="check-label">Geçirilmiş herhangi bir VTE</div><span class="point-pill p4">!</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'high')" data-label="Antenatal DMAH kullanımı gerektiren herhangi bir faktör">
+              <input type="checkbox" readonly><div class="check-label">Antenatal DMAH kullanımı gerektiren herhangi bir faktör</div><span class="point-pill p4">!</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'high')" data-label="Yüksek riskli trombofili">
+              <input type="checkbox" readonly><div class="check-label">Yüksek riskli trombofili<small>Antitrombin eksikliği, Protein C/S eksikliği, homozigot FVL, FVL+PGM</small></div><span class="point-pill p4">!</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'high')" data-label="Düşük riskli trombofili + aile öyküsü">
+              <input type="checkbox" readonly><div class="check-label">Düşük riskli trombofili + aile öyküsü</div><span class="point-pill p4">!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-header orange" onclick="toggleSection(this)">
+          <span>🟠</span>
+          <h3>Orta Risk — Postpartum (≥2 puan → ≥10 gün DMAH)</h3>
+          <span class="score-badge" id="score-pp-mod">+0</span>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body">
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="2" data-label="Eylemde (acil) sezaryen">
+              <input type="checkbox" readonly><div class="check-label">Eylemde (acil) sezaryen</div><span class="point-pill p2">+2</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="2" data-label="VKİ ≥40 kg/m²">
+              <input type="checkbox" readonly><div class="check-label">VKİ ≥ 40 kg/m²</div><span class="point-pill p2">+2</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Puerperium'da yeniden yatış / uzun yatış ≥3 gün">
+              <input type="checkbox" readonly><div class="check-label">Puerperium'da yeniden yatış veya uzun yatış ≥3 gün</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Gebelikte epizyotomi hariç herhangi bir cerrahi müdahale">
+              <input type="checkbox" readonly><div class="check-label">Puerperium'da cerrahi müdahale (epizyotomi hariç)</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Medikal eşlik eden hastalık (kanser, SLE, IBH vb.)">
+              <input type="checkbox" readonly><div class="check-label">Medikal eşlik eden hastalık<small>Kanser, kalp yetmezliği, aktif SLE, aktif IBH, nefrotik sendrom, tip 1 DM nefropati, orak hücre hastalığı, IV ilaç bağımlılığı</small></div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Yaş >35">
+              <input type="checkbox" readonly><div class="check-label">Yaş &gt; 35</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="VKİ ≥30 kg/m²">
+              <input type="checkbox" readonly><div class="check-label">VKİ ≥ 30 kg/m²</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Parite ≥3">
+              <input type="checkbox" readonly><div class="check-label">Parite ≥ 3</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Sigara >10 adet/gün">
+              <input type="checkbox" readonly><div class="check-label">Sigara &gt; 10 adet/gün</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Elektif sezaryen">
+              <input type="checkbox" readonly><div class="check-label">Elektif sezaryen<small>+1 veya daha fazla ek risk faktörü varsa 10 gün DMAH</small></div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Büyük variköz ven">
+              <input type="checkbox" readonly><div class="check-label">Büyük variköz ven</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Sistemik enfeksiyon">
+              <input type="checkbox" readonly><div class="check-label">Sistemik enfeksiyon</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="İmmobilizasyon">
+              <input type="checkbox" readonly><div class="check-label">İmmobilizasyon / Parapleji / Uzun yolculuk</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Mevcut preeklampsi">
+              <input type="checkbox" readonly><div class="check-label">Mevcut preeklampsi</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Çoğul gebelik">
+              <input type="checkbox" readonly><div class="check-label">Çoğul gebelik</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Preterm doğum (<37. hafta)">
+              <input type="checkbox" readonly><div class="check-label">Preterm doğum — &lt;37. hafta</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Ölü doğum">
+              <input type="checkbox" readonly><div class="check-label">Ölü doğum</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Postpartum kanama >1 lt veya transfüzyon">
+              <input type="checkbox" readonly><div class="check-label">Postpartum kanama — &gt;1 lt veya transfüzyon</div><span class="point-pill">+1</span>
+            </div>
+            <div class="check-item" onclick="toggleCheckPP(this, 'mod')" data-score="1" data-label="Uzamış eylem (>24 saat)">
+              <input type="checkbox" readonly><div class="check-label">Uzamış eylem — &gt;24 saat</div><span class="point-pill">+1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DMAH DOZI -->
+    <div id="tab-dmah" class="tab-panel">
+      <div class="section-card">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span>💉</span>
+          <h3>Profilaktik DMAH Dozları — Vücut Ağırlığına Göre</h3>
+          <span class="collapse-icon">▾</span>
+        </div>
+        <div class="collapsible-body">
+          <div class="section-body">
+            <p style="font-size:12px; color:var(--text-light); margin-bottom:10px;">Antenatal ve postnatal profilaktik dozlar. </p>
+            <table class="dose-table">
+              <thead><tr><th>Ağırlık (kg)</th><th>Enoxaparin</th><th>Dalteparin</th><th>Bemiparin</th></tr></thead>
+              <tbody>
+                <tr><td>&lt;50</td><td>20 mg/gün</td><td>2500 U/gün</td><td>2500 U/gün</td></tr>
+                <tr><td>50–90</td><td><b>40 mg/gün</b></td><td><b>5000 U/gün</b></td><td>3500 U/gün</td></tr>
+                <tr><td>91–130</td><td>60 mg/gün*</td><td>7500 U/gün*</td><td>5000 U/gün</td></tr>
+                <tr><td>131–170</td><td>80 mg/gün*</td><td>10000 U/gün*</td><td>7500 U/gün</td></tr>
+                <tr><td>&gt;170</td><td>0.6 mg/kg/gün*</td><td>75 U/kg/gün*</td><td>75 U/kg/gün</td></tr>
+              </tbody>
+            </table>
+            <p style="font-size:11px; color:var(--text-light); margin-top:6px;">*Bölünmüş iki doz (12 saatlik) olarak verilebilir.</p>
+
+            <div class="divider" style="margin:16px 0;"></div>
+            <p style="font-size:12px; font-weight:600; margin-bottom:8px;">Yüksek Profilaktik Doz (50–90 kg)</p>
+            <table class="dose-table">
+              <thead><tr><th>İlaç</th><th>Doz</th></tr></thead>
+              <tbody>
+                <tr><td>Enoxaparin</td><td>40 mg 12 saatlik (SC)</td></tr>
+                <tr><td>Dalteparin</td><td>5000 U 12 saatlik (SC)</td></tr>
+              </tbody>
+            </table>
+
+            <div class="divider" style="margin:16px 0;"></div>
+            <p style="font-size:12px; font-weight:600; margin-bottom:8px;">Terapötik (Tedavi) Dozu</p>
+            <table class="dose-table">
+              <thead><tr><th>İlaç</th><th>Antenatal</th><th>Postnatal</th></tr></thead>
+              <tbody>
+                <tr><td>Enoxaparin</td><td>1 mg/kg/12 saat</td><td>1.5 mg/kg/gün</td></tr>
+                <tr><td>Dalteparin</td><td>100 U/kg/12 saat</td><td>200 U/kg/gün</td></tr>
+              </tbody>
+            </table>
+
+            <div class="divider" style="margin:16px 0;"></div>
+            <p style="font-size:12px; font-weight:600; margin-bottom:8px;">ACOG Terapötik DMAH Dozları </p>
+            <table class="dose-table">
+              <thead><tr><th>İlaç</th><th>Terapötik Doz</th></tr></thead>
+              <tbody>
+                <tr><td>Enoxaparin</td><td>1 mg/kg SC her 12 saatte bir</td></tr>
+                <tr><td>Dalteparin</td><td>200 U/kg SC günde 1 kez VEYA 100 U/kg SC her 12 saatte bir</td></tr>
+              </tbody>
+            </table>
+            <p style="font-size:11px; color:var(--text-light); margin-top:6px;">Anti-Xa hedefi: Son enjeksiyondan 4 saat sonra 0.6–1.0 U/mL (2x/gün rejim)</p>
+
+            <div class="anesthesia-box" style="margin-top:16px;">
+              <h4>⚠️ İzlem Notları</h4>
+              <ul style="padding-left:14px; font-size:11px; line-height:1.8;">
+                <li>Rutin anti-Xa izlemi gerekmez (ağırlık 50–90 kg, normal renal fonksiyon)</li>
+                <li>Obezite, renal yetmezlik, nüks VTE varsa anti-Xa kontrolü düşünün</li>
+                <li>Tüm heparin türlerinde HIT riski var — ilk 5–14. günlerde trombosit takibi</li>
+                <li>Profilaktik dozlarda rutin trombosit sayımına gerek yok (ACOG)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANESTEZİ TAB -->
+    <div id="tab-anestezi" class="tab-panel">
+      <div class="section-card">
+        <div class="section-header red-h">
+          <span>🔧</span>
+          <h3>Nöraksiyel Anestezi ve Antikoagülasyon Zamanlaması</h3>
+        </div>
+        <div class="section-body">
+          <div class="anesthesia-box">
+            <h4>⏱️ Minimal Bekleme Süreleri — DMAH Son Dozundan Nöraksiyel Anestezie</h4>
+            <table>
+              <tr><td>Profilaktik DMAH</td><td>→ En az <b>12 saat</b> bekle</td></tr>
+              <tr><td>Terapötik DMAH</td><td>→ En az <b>24 saat</b> bekle</td></tr>
+              <tr><td>Profilaktik AFH (≤10.000 U/gün)</td><td>→ En az <b>12 saat</b> + koagülasyon testi</td></tr>
+              <tr><td>Terapötik AFH (>10.000 U/doz)</td><td>→ En az <b>24 saat</b> + aPTT normal</td></tr>
+            </table>
+          </div>
+
+          <div class="divider" style="margin:14px 0;"></div>
+
+          <div class="anesthesia-box">
+            <h4>⏱️ Nöraksiyel Blok Sonrası DMAH'a Dönüş</h4>
+            <table>
+              <tr><td>Profilaktik DMAH</td><td>Bloktan ≥4 saat, kateter çıkışından ≥4 saat sonra</td></tr>
+              <tr><td>Terapötik DMAH</td><td>Bloktan ≥24 saat, kateter çıkışından ≥4 saat sonra</td></tr>
+              <tr><td>AFH (profilaktik)</td><td>Blok/kateter çıkışından ≥1 saat sonra</td></tr>
+            </table>
+          </div>
+
+          <div class="divider" style="margin:14px 0;"></div>
+
+          <div class="recommendation-box rec-warn">
+            <h4>🔴 Kritik Kurallar</h4>
+            <ul style="padding-left:16px; font-size:12px; line-height:1.8;">
+              <li>Epidural kateter <b>son enjeksiyondan 10–12 saat önce çıkarılmamalıdır</b></li>
+              <li>Spinal/epidural sonrası ilk 4 saat DMAH verilmemelidir</li>
+              <li>Her kurumun kendi protokolü olmalıdır </li>
+              <li>Sezaryen öncesi günde terapötik/yüksek profilaktik doz alanlar: Doğumdan 1 gün önce profilaktik doza düşür, sabah dozu almadan operasyon yap</li>
+            </ul>
+          </div>
+
+          <div class="divider" style="margin:14px 0;"></div>
+
+          <div class="recommendation-box rec-neutral">
+            <h4>📋 Postpartum Antikoagülasyona Başlama Zamanı</h4>
+            <table class="dose-table" style="margin-top:6px;">
+              <tr><th>Doğum Şekli</th><th>Başlangıç Zamanı</th></tr>
+              <tr><td>Vajinal doğum</td><td>Doğumdan ≥4–6 saat sonra (kanama yok, bölgesel anestezi yok)</td></tr>
+              <tr><td>Sezaryen</td><td>Postoperatif ≥6–12 saat sonra (veya epidural kateter çıkışından ≥4 saat)</td></tr>
+              <tr><td>Terapötik antikoagülasyon</td><td>Nöraksiyel bloktan ≥24 saat sonra</td></tr>
+            </table>
+            <p style="font-size:11px; color:var(--text-light); margin-top:6px;"> Antikoagülasyon başlanana kadar pnömatik kompresyon cihazı takılı kalmalıdır.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-header">
+          <span>🚫</span>
+          <h3>DMAH / AFH Kontrendikasyonları</h3>
+        </div>
+        <div class="section-body">
+          <div class="recommendation-box rec-warn">
+            <h4>🔴 Kanama Risk Faktörleri — Kullanımdan Kaçınılacak Durumlar </h4>
+            <ul style="padding-left:16px; font-size:12px; line-height:1.9;">
+              <li>Aktif antepartum/postpartum kanama</li>
+              <li>Şiddetli kanama riski (plasenta previa gibi)</li>
+              <li>Kanama diyatezi (VWH, hemofili, edinilmiş koagülopati)</li>
+              <li>Trombositopeni — trombosit &lt;75.000</li>
+              <li>Son 4 haftada akut inme</li>
+              <li>Ciddi böbrek bozukluğu — GFR &lt;30 mL/dk/1.73 m²</li>
+              <li>Ciddi karaciğer bozukluğu — PT uzamış</li>
+              <li>Kontrolsüz hipertansiyon — SKB ≥200 mmHg veya DKB ≥120 mmHg</li>
+            </ul>
+            <p style="font-size:11px; margin-top:8px;"><b>Not:</b> Kanama riski olan hastalarda tromboz ve kanama dengesi hematoloji uzmanı ile tartışılmalıdır.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RIGHT SIDEBAR: RESULTS -->
+  <aside class="sidebar-right">
+    <div class="sidebar-heading">📊 Sonuç & Öneri</div>
+
+    <div class="mini-tabs">
+      <div class="mini-tab active" onclick="switchMini('antenatal-result')">Antenatal</div>
+      <div class="mini-tab" onclick="switchMini('postpartum-result')">Postpartum</div>
+    </div>
+
+    <!-- ANTENATAL RESULT -->
+    <div id="mini-antenatal-result" class="mini-panel active">
+      <div class="result-panel result-low" id="result-box-ante">
+        <div class="score-num" id="total-score-ante">0</div>
+        <div class="score-label">Toplam Puan</div>
+        <div class="risk-level" id="risk-level-ante">Risk Yok / Düşük</div>
+      </div>
+
+      <div id="recommendations-ante">
+        <div class="recommendation-box rec-neutral">
+          <h4>📋 Öneri</h4>
+          <p>Risk faktörü seçilmedi. Risk faktörlerini işaretleyin.</p>
+        </div>
+      </div>
+
+      <div id="checked-summary-ante" class="checked-list"></div>
+
+      <button class="reset-btn" onclick="resetAll()">🔄 Sıfırla</button>
+    </div>
+
+    <!-- POSTPARTUM RESULT -->
+    <div id="mini-postpartum-result" class="mini-panel">
+      <div class="result-panel result-low" id="result-box-pp">
+        <div class="score-num" id="total-score-pp">—</div>
+        <div class="score-label">Postpartum Değerlendirme</div>
+        <div class="risk-level" id="risk-level-pp">Risk Faktörü Yok</div>
+      </div>
+
+      <div id="recommendations-pp">
+        <div class="recommendation-box rec-neutral">
+          <h4>📋 Öneri</h4>
+          <p>Postpartum risk faktörlerini işaretleyin.</p>
+        </div>
+      </div>
+
+      <div id="checked-summary-pp" class="checked-list"></div>
+
+      <button class="reset-btn" onclick="resetPP()">🔄 Postpartum Sıfırla</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-heading">🇬🇧 RCOG Özgün Öneriler</div>
+      <div class="key-note safe">
+        <strong>Orta Risk Tanımı (RCOG)</strong>
+        RCOG, postpartum dönemde <b>≥2 risk faktörü</b> olan her kadına 10 gün profilaktik LMWH önermektedir. Bu, SB 2017 ile örtüşmektedir.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note warn">
+        <strong>Antitrombin Eksikliği → Yüksek Doz LMWH</strong>
+        Antitrombin eksikliği olan asemptomatik gebelerde standart profilaktik doz yerine <b>ara (intermediate) doz</b> LMWH gerekebilir.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note">
+        <strong>MTHFR Mutasyonu — Dikkate Alma</strong>
+        MTHFR termolabil varyant homozigotluğu trombofili testine dahil edilse de gebelikte VTE ile klinik açıdan anlamlı ilişkisi kanıtlanmamıştır. Karar değiştirmez.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note">
+        <strong>Uzun Mesafeli Yolculuk</strong>
+        &gt;4 saat yolculukta gebelik/lohusalık döneminde AES (anti-embolizm çorap) önerilir.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+      <div class="key-note warn">
+        <strong>Warfarine Geçiş Zamanlaması</strong>
+        DMAH'dan warfarine geçiş doğumdan <b>en az 5–7 gün sonra</b> yapılmalı; erken geçiş postpartum hemoraji ve perineal hematom riskini artırır.
+        <span class="ref-tag ref-rcog">RCOG 2015</span>
+      </div>
+    </div>
+
+    <div class="footer-ref">
+      ACOG PB No.196, 2018<br>T.C. SB VTE Rehberi, 2017<br>RCOG Green-top No.37a, 2015
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  // STATE
+  let anteChecked = {}; // label -> score
+  let ppHighChecked = {};
+  let ppModChecked = {}; // label -> score
+
+  // ---- ANTENATAL LOGIC ----
+  function toggleCheck(el) {
+    const cb = el.querySelector('input[type="checkbox"]');
+    const score = parseInt(el.getAttribute('data-score'));
+    const label = el.getAttribute('data-label');
+    cb.checked = !cb.checked;
+    el.classList.toggle('checked', cb.checked);
+    if (cb.checked) {
+      anteChecked[label] = score;
+    } else {
+      delete anteChecked[label];
+    }
+    updateAnteResults();
+  }
+
+  function updateAnteResults() {
+    let total = Object.values(anteChecked).reduce((a, b) => a + b, 0);
+    document.getElementById('total-score-ante').textContent = total;
+
+    // Update section badges
+    let scores = {mevcut:0, obstetrik:0, gecici:0};
+    for (let [label, score] of Object.entries(anteChecked)) {
+      const el = [...document.querySelectorAll('.check-item')].find(e => e.getAttribute('data-label') === label);
+      if (!el) continue;
+      const parent = el.closest('.section-body');
+      if (!parent) continue;
+      const section = parent.closest('.section-card');
+      if (!section) continue;
+      const headerId = section.querySelector('.section-body')?.id;
+      if (headerId === 'body-mevcut') scores.mevcut += score;
+      else if (headerId === 'body-obstetrik') scores.obstetrik += score;
+      else if (headerId === 'body-gecici') scores.gecici += score;
+    }
+    document.getElementById('score-mevcut').textContent = '+' + (scores.mevcut+scores.obstetrik+scores.gecici);
+
+    // Determine risk & recommendation
+    const box = document.getElementById('result-box-ante');
+    const rl = document.getElementById('risk-level-ante');
+    const recs = document.getElementById('recommendations-ante');
+    box.className = 'result-panel ';
+
+    let recHtml = '';
+
+    if (total === 0) {
+      box.className += 'result-low';
+      rl.textContent = 'Risk Yok / Düşük';
+      recHtml = `<div class="recommendation-box rec-neutral"><h4>📋 Öneri</h4><p>Şu an risk faktörü seçili değil.<br>Risk faktörlerini işaretleyin.</p></div>`;
+    } else if (total < 3) {
+      box.className += 'result-low';
+      rl.textContent = 'Düşük Risk';
+      recHtml = `
+        <div class="recommendation-box rec-neutral"><h4>🟢 Öneri — Düşük Risk</h4>
+        <p>Farmakoljik profilaksi önerilmez.<br>
+        Mobilizasyon ve dehidrasyondan kaçınma önerilir.<br>
+        Risk faktörleri her trimesterde yeniden değerlendirilmelidir.</p>
+        <p style="margin-top:6px;font-size:11px;"></p>
+        </div>`;
+    } else if (total === 3) {
+      box.className += 'result-mod';
+      rl.textContent = 'Orta Risk';
+      recHtml = `
+        <div class="recommendation-box rec-action"><h4>🟡 Öneri — Orta Risk (3 puan)</h4>
+        <p><b>28. gebelik haftasından itibaren</b> tromboprofilaksi önerilir.</p>
+        <p style="margin-top:6px;">Profilaktik DMAH, vücut ağırlığına göre.</p>
+        <p style="margin-top:6px;font-size:11px;"></p>
+        </div>
+        ${dmahDozHtml()}`;
+    } else if (total >= 4) {
+      box.className += 'result-vhigh';
+      rl.textContent = total >= 6 ? 'Çok Yüksek Risk' : 'Yüksek Risk';
+      recHtml = `
+        <div class="recommendation-box rec-warn"><h4>🔴 Öneri — ${total >= 6 ? 'Çok Yüksek' : 'Yüksek'} Risk (${total} puan)</h4>
+        <p><b>1. trimesterden itibaren</b> tromboprofilaksi önerilir.</p>
+        <p style="margin-top:6px;">Profilaktik DMAH, vücut ağırlığına göre. ${total >= 6 ? '<br><b>Perinatoloji Uzmanı / Hematoloji konsültasyonu önerilir.</b>' : ''}</p>
+        <p style="margin-top:6px;font-size:11px;"></p>
+        </div>
+        ${dmahDozHtml()}`;
+    }
+
+    // Always add hospitalization note
+    recHtml += `<div class="recommendation-box rec-action" style="margin-top:6px;"><h4>🏥 Hastaneye Yatış</h4>
+    <p>Herhangi bir nedenle hastaneye yatışta, puan ne olursa olsun, <b>antenatal tromboprofilaksi önerilir.</b></p>
+    <p style="font-size:11px;margin-top:4px;"></p></div>`;
+
+    recs.innerHTML = recHtml;
+
+    // Checked summary
+    const summary = document.getElementById('checked-summary-ante');
+    const keys = Object.keys(anteChecked);
+    if (keys.length === 0) {
+      summary.innerHTML = '';
+    } else {
+      summary.innerHTML = '<div class="sidebar-heading" style="margin-top:8px;">✅ Seçili Faktörler</div>' +
+        keys.map(k => `<div class="checked-list-item"><span>${k}</span><span style="font-family:var(--mono);font-weight:700;color:var(--red)">+${anteChecked[k]}</span></div>`).join('');
+    }
+  }
+
+  function dmahDozHtml() {
+    return `<div class="recommendation-box rec-dose"><h4>💉 Profilaktik DMAH Dozu</h4>
+    <table class="dose-table"><thead><tr><th>Ağırlık</th><th>Enoxaparin</th><th>Dalteparin</th></tr></thead>
+    <tbody>
+    <tr><td>&lt;50 kg</td><td>20 mg/gün</td><td>2500 U/gün</td></tr>
+    <tr><td>50–90 kg</td><td><b>40 mg/gün</b></td><td><b>5000 U/gün</b></td></tr>
+    <tr><td>91–130 kg</td><td>60 mg/gün</td><td>7500 U/gün</td></tr>
+    <tr><td>131–170 kg</td><td>80 mg/gün</td><td>10000 U/gün</td></tr>
+    <tr><td>&gt;170 kg</td><td>0.6 mg/kg/gün</td><td>75 U/kg/gün</td></tr>
+    </tbody></table>
+    <p style="font-size:10px;margin-top:4px;color:var(--text-light);">Subcutan, günde 1 kez. </p>
+    </div>`;
+  }
+
+  // ---- POSTPARTUM LOGIC ----
+  function toggleCheckPP(el, tier) {
+    const cb = el.querySelector('input[type="checkbox"]');
+    const score = parseInt(el.getAttribute('data-score')) || 1;
+    const label = el.getAttribute('data-label');
+    cb.checked = !cb.checked;
+    el.classList.toggle('checked', cb.checked);
+    if (tier === 'high') {
+      if (cb.checked) ppHighChecked[label] = 1;
+      else delete ppHighChecked[label];
+    } else {
+      if (cb.checked) ppModChecked[label] = score;
+      else delete ppModChecked[label];
+    }
+    updatePPResults();
+  }
+
+  function updatePPResults() {
+    const highCount = Object.keys(ppHighChecked).length;
+    const modTotal = Object.values(ppModChecked).reduce((a,b) => a+b, 0);
+    const box = document.getElementById('result-box-pp');
+    const rl = document.getElementById('risk-level-pp');
+    const recs = document.getElementById('recommendations-pp');
+    const summary = document.getElementById('checked-summary-pp');
+
+    let recHtml = '';
+    box.className = 'result-panel ';
+
+    if (highCount > 0) {
+      box.className += 'result-vhigh';
+      document.getElementById('total-score-pp').textContent = 'YR';
+      rl.textContent = 'Yüksek Risk';
+      recHtml = `<div class="recommendation-box rec-warn"><h4>🔴 Öneri — Yüksek Risk</h4>
+      <p><b>En az 6 hafta postnatal profilaktik DMAH</b> önerilir.</p>
+      <p style="margin-top:4px;">Geçmişte VTE varsa → doğum şekli ne olursa olsun 6 hafta DMAH veya warfarin + hematoloji konsültasyonu.</p>
+      <p style="font-size:11px;margin-top:6px;"></p></div>
+      ${dmahDozHtml()}`;
+    } else if (modTotal >= 2) {
+      box.className += 'result-high';
+      document.getElementById('total-score-pp').textContent = modTotal;
+      rl.textContent = 'Orta Risk';
+      recHtml = `<div class="recommendation-box rec-action"><h4>🟠 Öneri — Orta Risk (${modTotal} puan)</h4>
+      <p><b>En az 10 gün postnatal profilaktik DMAH</b> önerilir.</p>
+      ${modTotal >= 3 ? '<p style="margin-top:4px;"><b>3 veya daha fazla risk faktörü varsa DMAH ile tromboprofilaksiyi uzatmayı düşünün.</b></p>' : ''}
+      <p style="font-size:11px;margin-top:6px;"></p></div>
+      ${dmahDozHtml()}`;
+    } else if (modTotal === 1) {
+      box.className += 'result-mod';
+      document.getElementById('total-score-pp').textContent = modTotal;
+      rl.textContent = 'Düşük Risk';
+      recHtml = `<div class="recommendation-box rec-neutral"><h4>🟡 Öneri — Düşük Risk</h4>
+      <p>Farmakoljik profilaksi önerilmez.<br>Erken mobilizasyon ve dehidrasyondan kaçınma önerilir.</p>
+      <p style="font-size:11px;margin-top:6px;"></p></div>`;
+    } else {
+      box.className += 'result-low';
+      document.getElementById('total-score-pp').textContent = '0';
+      rl.textContent = 'Risk Faktörü Yok';
+      recHtml = `<div class="recommendation-box rec-neutral"><h4>📋 Öneri</h4><p>Postpartum risk faktörü seçilmedi.</p></div>`;
+    }
+
+    recs.innerHTML = recHtml;
+
+    // Acil sezaryen note
+    if ([...document.querySelectorAll('#tab-postpartum .check-item.checked')].some(e => e.getAttribute('data-label')?.includes('acil'))) {
+      recs.innerHTML += `<div class="recommendation-box rec-warn" style="margin-top:6px;"><h4>⚠️ Acil Sezaryen</h4>
+      <p>Tüm acil sezaryen yapılan kadınlara <b>operasyon sonrası 10 gün DMAH</b> ile tromboprofilaksi verilmelidir.</p></div>`;
+    }
+
+    const allPP = {...ppHighChecked, ...ppModChecked};
+    const keys = Object.keys(allPP);
+    if (keys.length === 0) {
+      summary.innerHTML = '';
+    } else {
+      summary.innerHTML = '<div class="sidebar-heading" style="margin-top:8px;">✅ Seçili Faktörler</div>' +
+        keys.map(k => `<div class="checked-list-item"><span>${k}</span></div>`).join('');
+    }
+  }
+
+  // ---- UI HELPERS ----
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.closest('.tab-btn').classList.add('active');
+
+    if (name === 'antenatal') switchMini('antenatal-result');
+    else if (name === 'postpartum') switchMini('postpartum-result');
+  }
+
+  function switchMini(name) {
+    document.querySelectorAll('.mini-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.mini-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('mini-' + name).classList.add('active');
+    const idx = name.includes('antenatal') ? 0 : 1;
+    document.querySelectorAll('.mini-tab')[idx]?.classList.add('active');
+  }
+
+  function toggleSection(headerEl) {
+    const card = headerEl.closest('.section-card');
+    const body = card.querySelector('.collapsible-body');
+    const icon = headerEl.querySelector('.collapse-icon');
+    const isHidden = body.classList.contains('hidden');
+    body.classList.toggle('hidden', !isHidden);
+    icon.style.transform = isHidden ? '' : 'rotate(-90deg)';
+  }
+
+  function resetAll() {
+    anteChecked = {};
+    document.querySelectorAll('#tab-antenatal .check-item').forEach(el => {
+      el.querySelector('input').checked = false;
+      el.classList.remove('checked');
+    });
+    document.getElementById('score-mevcut').textContent = '+0';
+    document.getElementById('score-obstetrik').textContent = '+0';
+    document.getElementById('score-gecici').textContent = '+0';
+    updateAnteResults();
+  }
+
+  function resetPP() {
+    ppHighChecked = {}; ppModChecked = {};
+    document.querySelectorAll('#tab-postpartum .check-item').forEach(el => {
+      el.querySelector('input').checked = false;
+      el.classList.remove('checked');
+    });
+    updatePPResults();
+  }
+</script>
+</body>
+</html>
